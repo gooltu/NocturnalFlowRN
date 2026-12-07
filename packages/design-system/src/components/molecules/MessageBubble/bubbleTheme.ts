@@ -36,6 +36,8 @@ export interface BubbleSkin {
   text: string;
   /** Timestamp, and any secondary label inside the bubble. */
   meta: string;
+  /** In-bubble text links, e.g. the "Show more" toggle on long text. */
+  link: string;
   /** Quoted-reply box fill. `surface-container-high` would disappear into the
    * orange outgoing bubble, so outgoing quotes sit on `primary` instead. */
   quoteFill: string;
@@ -58,6 +60,7 @@ const incoming = (colors: ThemeColors): BubbleSkin => ({
   fill: colors.surfaceContainer,
   text: colors.onSurface,
   meta: colors.onSurfaceVariant,
+  link: colors.primary,
   quoteFill: colors.surfaceContainerHigh,
   quoteAccent: colors.primary,
   quoteSnippet: colors.onSurfaceVariant,
@@ -78,6 +81,9 @@ const outgoing = (colors: ThemeColors): BubbleSkin => ({
   fill: colors.primaryContainer,
   text: colors.onPrimaryContainer,
   meta: colors.onPrimaryContainer,
+  // `primary` would sit too close to the orange fill; the link is told apart
+  // from body copy by its semibold label weight instead.
+  link: colors.onPrimaryContainer,
   quoteFill: colors.primary,
   quoteAccent: colors.onPrimaryContainer,
   quoteSnippet: colors.onPrimaryContainer,

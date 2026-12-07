@@ -182,6 +182,14 @@ change, in this package, not in the consumer).
   through a second, compact variant instead, with the timestamp trailing inline at the end
   of that line (e.g. "Hi  09:01"). Chosen from the text alone, not a prop — ordinary
   messages are unaffected.
+  Very long text (over `collapsedLength` × 1.25 characters, or more than `collapsedLines`
+  lines; defaults 600 / 12, exported as `LONG_TEXT_COLLAPSED_LENGTH` /
+  `LONG_TEXT_COLLAPSED_LINES`) renders collapsed: a preview cut on a word boundary and ending in
+  "…", plus a "Show more" link (`<testID>.text.more`) that expands the bubble to the full text.
+  Expanding is one-way. Optional fields: `collapsedLength?`, `collapsedLines?` (pass `Infinity`
+  to never collapse), `defaultExpanded?` and `onExpand?`. The bubble holds its own expanded state,
+  so in a virtualised list remember expanded ids from `onExpand` and pass `defaultExpanded` back,
+  or a row re-collapses after it scrolls off-screen and remounts.
 - `{ kind: 'image', source, aspectRatio?, onPress? }`
 - `{ kind: 'imageGroup', sources: ImageSourcePropType[], onPressItem?(index) }` — 2×2 grid, `+N`
   overflow badge past 4.
@@ -287,7 +295,7 @@ and `testIDSegment(text)` to turn a route name or label into one kebab-case segm
 | `Header` | `testID` | `.back`, `.identity`, `.title`, `.subtitle`, `.action.<key>`, `.gamebar` |
 | `NavigationBar` | `testID` | `.tab.<key>` (also `accessibilityState.selected`) |
 | `ChatInputBar` | `testID` | `.input`, `.send` / `.mic` (same button: `.send` when there's text, `.mic` when empty), `.emoji`, `.attach`, `.reply`, `.cancel-reply`; panel: `.panel`, `.panel.tab.<emoji\|sticker\|gif>`, `.panel.search`, `.panel.grid`, `.panel.item.<index>`; recorder: `.recorder`, `.recorder.discard`, `.recorder.preview-play`, `.recorder.stop`, `.recorder.send` |
-| `MessageBubble` | the bubble itself | `.text`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.contact`, `.sticker`, `.caption`, `.retry` |
+| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.contact`, `.sticker`, `.caption`, `.retry` |
 | `AttachmentSheet` | the sheet | `.backdrop`, `.option.<photos\|camera\|file\|audio>` |
 | `EmptyState` | `testID` | `.title`, `.action` |
 | `Toast` | `testID` | `.dismiss` |

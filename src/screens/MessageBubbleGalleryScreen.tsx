@@ -49,7 +49,14 @@ const TYPES: {
   { n: 13, title: 'Reply · GIF', content: () => ({ kind: 'text', text: 'Sending this to the group immediately.' }), replyTo: { kind: 'gif', thumbnail: img('lights') } },
   { n: 14, title: 'Reply · Image Group', content: () => ({ kind: 'text', text: "The third one — that's the cover." }), replyTo: { kind: 'imageGroup', thumbnails: [img('a'), img('b'), img('c'), img('d')], count: 4 } },
   { n: 15, title: 'Reply · Voice Note', content: () => ({ kind: 'text', text: 'Heard it — booking the table now.' }), replyTo: { kind: 'voice', duration: '0:14' } },
+  { n: 16, title: 'Long Text (Show more)', content: () => ({ kind: 'text', text: LONG_TEXT }) },
 ];
+
+/** Long enough to collapse behind "Show more" (see `LONG_TEXT_COLLAPSED_LENGTH`). */
+const LONG_TEXT = Array.from(
+  { length: 12 },
+  (_, i) => `Paragraph ${i + 1}: the venue moved the start to nine, so dinner first, then we walk over together.`,
+).join(' ');
 
 const SENDERS = ['Maya Chen', 'Dev Rao', '+91 98110 22417'];
 

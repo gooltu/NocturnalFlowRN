@@ -18,6 +18,22 @@ export type MessageContext = 'direct' | 'group';
 export interface TextMessageContent {
   kind: 'text';
   text: string;
+  /** Long messages render collapsed, with a "Show more" link under the text
+   * that expands the bubble to the full message. A message collapses when it
+   * is longer than `collapsedLength` × 1.25 characters, or has more than
+   * `collapsedLines` lines. The collapsed preview is cut at
+   * whichever limit comes first, on a word boundary, and ends with "…".
+   * Defaults: `LONG_TEXT_COLLAPSED_LENGTH` (600) and
+   * `LONG_TEXT_COLLAPSED_LINES` (12). Pass `Infinity` to never collapse. */
+  collapsedLength?: number;
+  collapsedLines?: number;
+  /** Start expanded. The bubble keeps its own expanded state after that, so
+   * this only matters on mount. A virtualised list that unmounts off-screen
+   * rows should remember which messages were expanded (see `onExpand`) and
+   * pass this back so they don't re-collapse on the way back. */
+  defaultExpanded?: boolean;
+  /** Called when the reader taps "Show more". */
+  onExpand?: () => void;
 }
 
 /** A single photo filling the bubble shape. */
@@ -206,7 +222,8 @@ export interface MessageBubbleProps {
   style?: StyleProp<ViewStyle>;
   /** Stable ID for E2E tools (Maestro/Detox), set on the bubble itself. Child
    * elements derive from it: `.text`, `.sender`, `.quote`, `.meta`,
-   * `.timestamp`, `.status`, `.media`, `.tile.<i>`, `.voice.play`,
+   * `.timestamp`, `.status`, `.text.more` (the "Show more" link on long
+   * text), `.media`, `.tile.<i>`, `.voice.play`,
    * `.document`, `.contact`, `.sticker`, `.caption`, `.retry`. */
   testID?: string;
 }
