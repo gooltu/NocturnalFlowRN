@@ -1,3 +1,4 @@
+import type { SharedValue } from 'react-native-reanimated';
 import { QuotedMessage } from '../../molecules/MessageBubble/types';
 
 /** One selectable sticker/GIF result. Deliberately generic — the design
@@ -71,6 +72,14 @@ export interface ChatInputBarProps {
    * entirely, both props are required together. */
   previewPlaying?: boolean;
   onTogglePreviewPlayback?: () => void;
+  /** Optional shared value (from `useSharedValue(0)`) that the bar writes
+   * its keyboard lift into, in px, animated. Without it the bar uses an
+   * internal one. Pass one when the screen also has to make room for the
+   * keyboard (e.g. an animated `marginBottom` on the message list), so both
+   * move by the same amount. The lift is not the raw keyboard height: it
+   * subtracts any space already below the bar (a bottom `SafeAreaView` edge,
+   * a tab bar) and the bar's own home-indicator padding. */
+  keyboardOffset?: SharedValue<number>;
   /** Stable ID for E2E tools, set on the bar root. Children derive from it:
    * `.input`, `.send` (also the mic when the field is empty — see `.mic`),
    * `.mic`, `.emoji`, `.attach`, `.reply`, `.cancel-reply`, `.panel` (emoji/
