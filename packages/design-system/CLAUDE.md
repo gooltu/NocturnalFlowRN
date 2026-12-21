@@ -117,8 +117,8 @@ Atoms — small, single-purpose, no sub-component composition:
 | Component | Key props | Notes |
 |---|---|---|
 | `Avatar` | `source?`, `initials?`, `size=48`, `presence?: 'online'\|'offline'\|'none'` | Falls back to initials on `primaryContainer` when no `source`. |
-| `ButtonPrimary` | `label`, `onPress?`, `disabled?` | Filled CTA, 44px min height. |
-| `ButtonGhost` | `label`, `onPress?`, `disabled?` | Outlined, transparent fill. |
+| `ButtonPrimary` | `label`, `onPress?`, `disabled?`, `icon?: SVGIconName`, `iconPosition?: 'leading'\|'trailing'` (default `'trailing'`), `iconSize?` (default 16, the `labelLg` line height) | Filled CTA, 44px min height. With `icon`, renders the label and the SVG art in a row (`spacing.xs` gap). |
+| `ButtonGhost` | same as `ButtonPrimary` | Outlined, transparent fill. `<ButtonGhost label="25" icon="diamond" />` → "25" then the diamond inside the border. |
 | `IconButton` | `icon: LucideIcon`, `onPress?`, `variant?: 'plain'\|'filled'`, `size?: 'sm'\|'md'\|'lg'`, `active?`, `disabled?` | Always hit-slops up to a 44×44 target regardless of visual icon size. |
 | `ImageIcon` | `source`, `size=40`, `tile?`, `onPress?`, `label?`, `disabled?` | Raster (PNG) art for game/reward affordances — **not** for functional glyphs. |
 | `SVGImageIcon` | `icon: SVGIconName`, `size=40`, `tile?`, `onPress?`, `label?`, `disabled?` | Vector counterpart to `ImageIcon`, `react-native-svg`-backed. `SVGIconName` = `'coin'\|'diamond'\|'j3'..'j17'\|'logo'\|'xp'`. |
@@ -297,6 +297,7 @@ and `testIDSegment(text)` to turn a route name or label into one kebab-case segm
 | `ChatInputBar` | `testID` | `.input`, `.send` / `.mic` (same button: `.send` when there's text, `.mic` when empty), `.emoji`, `.attach`, `.reply`, `.cancel-reply`; panel: `.panel`, `.panel.tab.<emoji\|sticker\|gif>`, `.panel.search`, `.panel.grid`, `.panel.item.<index>`; recorder: `.recorder`, `.recorder.discard`, `.recorder.preview-play`, `.recorder.stop`, `.recorder.send` |
 | `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.contact`, `.sticker`, `.caption`, `.retry` |
 | `AttachmentSheet` | the sheet | `.backdrop`, `.option.<photos\|camera\|file\|audio>` |
+| `ButtonPrimary` / `ButtonGhost` | `testID` | `.icon` (only when `icon` is set) |
 | `EmptyState` | `testID` | `.title`, `.action` |
 | `Toast` | `testID` | `.dismiss` |
 | `VoiceNote` | `testID` | `.play` |
