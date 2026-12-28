@@ -80,6 +80,13 @@ export interface ChatInputBarProps {
    * subtracts any space already below the bar (a bottom `SafeAreaView` edge,
    * a tab bar) and the bar's own home-indicator padding. */
   keyboardOffset?: SharedValue<number>;
+  /** Show the attach (+) button. Defaults to `true`; pass `false` where the
+   * conversation can't take attachments. */
+  showAttach?: boolean;
+  /** Show the mic and its voice-note recorder. Defaults to `true`. With
+   * `false` the round button is always Send, disabled while the field is
+   * empty, and the recorder never opens. */
+  showVoiceNote?: boolean;
   /** Stable ID for E2E tools, set on the bar root. Children derive from it:
    * `.input`, `.send` (also the mic when the field is empty — see `.mic`),
    * `.mic`, `.emoji`, `.attach`, `.reply`, `.cancel-reply`, `.panel` (emoji/

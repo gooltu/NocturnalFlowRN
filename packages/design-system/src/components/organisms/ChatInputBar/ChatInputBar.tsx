@@ -52,6 +52,8 @@ export function ChatInputBar({
   previewPlaying,
   onTogglePreviewPlayback,
   keyboardOffset: keyboardOffsetProp,
+  showAttach = true,
+  showVoiceNote = true,
   testID,
 }: ChatInputBarProps) {
   const colors = useThemeColors();
@@ -249,9 +251,11 @@ export function ChatInputBar({
                 testID={subTestID(testID, 'emoji')}
               />
             </View>
-            <View style={styles.attachSlot}>
-              <IconButton icon={Plus} onPress={onAttach} size="lg" label="Attach" testID={subTestID(testID, 'attach')} />
-            </View>
+            {showAttach && (
+              <View style={styles.attachSlot}>
+                <IconButton icon={Plus} onPress={onAttach} size="lg" label="Attach" testID={subTestID(testID, 'attach')} />
+              </View>
+            )}
             <TextInput
               ref={inputRef}
               testID={subTestID(testID, 'input')}
@@ -264,14 +268,20 @@ export function ChatInputBar({
               style={[typography.bodyLg, styles.input]}
             />
             <Pressable
-              onPress={hasText ? handleSend : handleMicPress}
-              testID={subTestID(testID, hasText ? 'send' : 'mic')}
+              onPress={hasText || !showVoiceNote ? handleSend : handleMicPress}
+              disabled={!showVoiceNote && !hasText}
+              testID={subTestID(testID, hasText || !showVoiceNote ? 'send' : 'mic')}
               accessibilityRole="button"
-              accessibilityLabel={hasText ? 'Send message' : 'Record voice message'}
+              accessibilityLabel={hasText || !showVoiceNote ? 'Send message' : 'Record voice message'}
+              accessibilityState={{ disabled: !showVoiceNote && !hasText }}
               hitSlop={8}
-              style={({ pressed }) => [styles.sendButton, pressed && { opacity: states.pressedOpacity }]}
+              style={({ pressed }) => [
+                styles.sendButton,
+                !showVoiceNote && !hasText && { opacity: states.disabledOpacity },
+                pressed && { opacity: states.pressedOpacity },
+              ]}
             >
-              {hasText ? (
+              {hasText || !showVoiceNote ? (
                 <Send size={iconTokens.sizeMd} strokeWidth={2} color={colors.onPrimary} />
               ) : (
                 <Mic size={iconTokens.sizeMd} strokeWidth={2} color={colors.onPrimary} />
