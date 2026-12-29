@@ -90,7 +90,11 @@ const CALLOUT_ALIASES: Record<string, CalloutVariant> = {
 export function parseMarkdown(text: string): MdBlock[] {
   try {
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
-    return parseBlocks(lines);
+    const blocks = parseBlocks(lines);
+    // An answer that draws its own chart doesn't need a table's automatic
+    // one as well: both would show the same numbers.
+    if (someBlock(blocks, (b) => b.type === 'chart')) dropTableCharts(blocks);
+    return blocks;
   } catch {
     return text ? [{ type: 'paragraph', inlines: [{ type: 'text', text }] }] : [];
   }
@@ -117,6 +121,23 @@ export function hasWideBlocks(blocks: MdBlock[]): boolean {
         return false;
     }
   });
+}
+
+function children(b: MdBlock): MdBlock[] {
+  if (b.type === 'quote' || b.type === 'callout') return b.blocks;
+  if (b.type === 'list') return b.items.flatMap((i) => i.blocks);
+  return [];
+}
+
+function someBlock(blocks: MdBlock[], test: (b: MdBlock) => boolean): boolean {
+  return blocks.some((b) => test(b) || someBlock(children(b), test));
+}
+
+function dropTableCharts(blocks: MdBlock[]): void {
+  for (const b of blocks) {
+    if (b.type === 'table') b.chart = null;
+    dropTableCharts(children(b));
+  }
 }
 
 function indentOf(line: string): number {

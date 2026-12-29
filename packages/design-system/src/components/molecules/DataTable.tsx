@@ -52,14 +52,19 @@ export function DataTable({ columns, rows, renderCell, testID }: DataTableProps)
     };
   });
   const textAlign = (c: number) => layout[c].align;
+  const last = columns.length - 1;
+  const cellSize = (c: number) =>
+    c === last ? { flexBasis: layout[c].width, flexGrow: 1, flexShrink: 0 } : { width: layout[c].width };
 
   return (
     <View testID={testID} style={styles.frame}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}>
-        <View>
+      {/* The content is at least as wide as the frame, and the last column
+          takes any spare room, so header and stripes always reach the edge. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false} contentContainerStyle={styles.fill}>
+        <View style={styles.fill}>
           <View style={[styles.row, styles.headerRow]} accessibilityRole="header">
             {columns.map((col, c) => (
-              <View key={c} style={[styles.cell, { width: layout[c].width }]}>
+              <View key={c} style={[styles.cell, cellSize(c)]}>
                 <Text style={[styles.headerText, { textAlign: textAlign(c) }]}>{col.title}</Text>
               </View>
             ))}
@@ -67,7 +72,7 @@ export function DataTable({ columns, rows, renderCell, testID }: DataTableProps)
           {rows.map((row, r) => (
             <View key={r} testID={subTestID(testID, 'row', r)} style={[styles.row, r % 2 === 1 && styles.stripe]}>
               {columns.map((_, c) => (
-                <View key={c} style={[styles.cell, { width: layout[c].width }]}>
+                <View key={c} style={[styles.cell, cellSize(c)]}>
                   <Text style={[styles.cellText, { textAlign: textAlign(c) }]}>
                     {renderCell ? renderCell(row[c] ?? '', r, c) : row[c] ?? ''}
                   </Text>
@@ -91,6 +96,7 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surfaceContainerLowest,
       overflow: 'hidden',
     },
+    fill: { flexGrow: 1 },
     row: { flexDirection: 'row' },
     headerRow: {
       backgroundColor: colors.surfaceContainerHigh,
