@@ -36,6 +36,23 @@ export interface TextMessageContent {
   onExpand?: () => void;
 }
 
+/** Rich text written in Markdown, e.g. an AI answer: headings, lists, code
+ * blocks, tables, maths, callouts (see `MarkdownMessage`). Never collapses.
+ * A message with a code block, table, maths, chart or callout takes a fixed
+ * share of the row (`MARKDOWN_BUBBLE_WIDTH_FRACTION`) so those can scroll
+ * sideways; anything else shrink-wraps like `text`. Safe to re-render on
+ * every streamed piece of text. */
+export interface MarkdownMessageContent {
+  kind: 'markdown';
+  text: string;
+  /** Called with a tapped link's address. */
+  onLinkPress?: (url: string) => void;
+  /** Shows Copy on code blocks; called with the code. */
+  onCopyCode?: (code: string) => void;
+  /** Lets the reader select the text. */
+  selectable?: boolean;
+}
+
 /** A single photo filling the bubble shape. */
 export interface ImageMessageContent {
   kind: 'image';
@@ -164,6 +181,7 @@ export interface LinkMessageContent {
 
 export type MessageContent =
   | TextMessageContent
+  | MarkdownMessageContent
   | ImageMessageContent
   | ImageGroupMessageContent
   | TextImageMessageContent

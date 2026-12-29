@@ -50,7 +50,36 @@ const TYPES: {
   { n: 14, title: 'Reply · Image Group', content: () => ({ kind: 'text', text: "The third one — that's the cover." }), replyTo: { kind: 'imageGroup', thumbnails: [img('a'), img('b'), img('c'), img('d')], count: 4 } },
   { n: 15, title: 'Reply · Voice Note', content: () => ({ kind: 'text', text: 'Heard it — booking the table now.' }), replyTo: { kind: 'voice', duration: '0:14' } },
   { n: 16, title: 'Long Text (Show more)', content: () => ({ kind: 'text', text: LONG_TEXT }) },
+  { n: 17, title: 'Markdown', content: () => ({ kind: 'markdown', text: MARKDOWN_SHORT }) },
+  { n: 18, title: 'Markdown · Rich (AI answer)', content: () => ({ kind: 'markdown', text: MARKDOWN_RICH, onCopyCode: () => {} }) },
 ];
+
+const MARKDOWN_SHORT = 'Here are **three** quick ideas:\n\n1. Rooftop dinner\n2. *Late* movie\n3. Board games at `Maya\'s`';
+
+/** Every block `MarkdownMessage` knows, as an AI answer would write it. */
+const MARKDOWN_RICH = [
+  '## Solving a quadratic',
+  'For $ax^2 + bx + c = 0$ the roots are:',
+  '$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$',
+  '> [!TIP]',
+  '> Check the discriminant $\\Delta = b^2 - 4ac$ first.',
+  '```python',
+  'def roots(a, b, c):',
+  '    d = (b * b - 4 * a * c) ** 0.5  # discriminant',
+  '    return (-b + d) / (2 * a), (-b - d) / (2 * a)',
+  '```',
+  '| City | Rain (mm) |',
+  '|---|---:|',
+  '| Mumbai | 2,400 |',
+  '| Delhi | 790 |',
+  '| Chennai | 1,400 |',
+  '```stats',
+  'Mean: 1,530',
+  'Max: 2,400 (Mumbai)',
+  '```',
+  '- [x] Read the [docs](https://example.com)',
+  '- [ ] ~~Guess~~ measure',
+].join('\n');
 
 /** Long enough to collapse behind "Show more" (see `LONG_TEXT_COLLAPSED_LENGTH`). */
 const LONG_TEXT = Array.from(

@@ -19,6 +19,11 @@ export const BUBBLE_MAX_WIDTH: DimensionValue = '75%';
  * whatever wraps the bubble. */
 export const MEDIA_BUBBLE_WIDTH_FRACTION = 0.75;
 
+/** A Markdown bubble holding a code block, table, maths or chart takes this
+ * share of the window (definite, like media, so those can scroll sideways
+ * inside it). Wider than media: code and tables need the room. */
+export const MARKDOWN_BUBBLE_WIDTH_FRACTION = 0.88;
+
 /** Scrims and media badges sit on `surface-container-lowest`; translucency
  * comes from opacity, never from an alpha hex. */
 export const scrimColor = (colors: ThemeColors) => colors.surfaceContainerLowest;

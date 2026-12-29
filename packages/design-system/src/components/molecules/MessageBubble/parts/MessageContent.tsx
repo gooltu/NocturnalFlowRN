@@ -12,6 +12,7 @@ import { LinkMedia } from './LinkMedia';
 import { LocationMedia } from './LocationMedia';
 import { MediaBadge, PlayHalo } from './MediaChrome';
 import { MessageMeta, MessageMetaProps } from './MessageMeta';
+import { MarkdownMessage } from '../../MarkdownMessage';
 import { TextContent } from './TextContent';
 import { VoiceContent } from './VoiceContent';
 
@@ -76,6 +77,23 @@ export function MessageContent({ direction, content, meta, header, quote, sender
           {header}
           {quote}
           <TextContent direction={direction} content={content} testID={id('text')} />
+          <MessageMeta {...metaProps} />
+        </View>
+      );
+
+    case 'markdown':
+      return (
+        <View style={styles.flowPad}>
+          {header}
+          {quote}
+          <MarkdownMessage
+            tone={direction}
+            text={content.text}
+            onLinkPress={content.onLinkPress}
+            onCopyCode={content.onCopyCode}
+            selectable={content.selectable}
+            testID={id('markdown')}
+          />
           <MessageMeta {...metaProps} />
         </View>
       );

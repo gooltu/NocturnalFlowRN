@@ -1,4 +1,4 @@
-import { TextStyle } from 'react-native';
+import { Platform, TextStyle } from 'react-native';
 
 /** Headlines use Plus Jakarta Sans; body/labels use Inter. Load both via
  * useFonts() before first render — see theme/useAppFonts.ts. */
@@ -8,6 +8,8 @@ export const fontFamilies = {
   interRegular: 'Inter_400Regular',
   interMedium: 'Inter_500Medium',
   interSemiBold: 'Inter_600SemiBold',
+  /** The platform's own monospace face (no font file to load): code only. */
+  mono: Platform.select({ ios: 'Menlo', default: 'monospace' }),
 } as const;
 
 export type TypographyToken =
@@ -17,7 +19,8 @@ export type TypographyToken =
   | 'bodyLg'
   | 'bodyMd'
   | 'labelLg'
-  | 'labelSm';
+  | 'labelSm'
+  | 'code';
 
 export const typography: Record<TypographyToken, TextStyle> = {
   headlineLg: {
@@ -56,5 +59,11 @@ export const typography: Record<TypographyToken, TextStyle> = {
     fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.55,
+  },
+  /** Code blocks and inline code. */
+  code: {
+    fontFamily: fontFamilies.mono,
+    fontSize: 13,
+    lineHeight: 20,
   },
 };

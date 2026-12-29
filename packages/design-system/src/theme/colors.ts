@@ -57,6 +57,11 @@ export const colors = {
   presenceOnline: '#8ed08a',
   presenceOffline: '#6e6e6e',
   readReceipt: '#0165faff',
+  // Syntax colours for code blocks (CodeBlock). Only code uses these.
+  codeKeyword: '#ffb77d',
+  codeString: '#8ed08a',
+  codeNumber: '#9ecaff',
+  codeComment: '#958f88',
   // Translucent / scrim tokens (alpha baked into the 8-digit hex).
   buttonGlow: '#ffffff0d',
   backdrop: '#00000080',
