@@ -12,3 +12,4 @@ export * from './StatGrid';
 export * from './SimpleBarChart';
 export * from './MathBlock';
 export * from './MarkdownMessage';
+export * from './DocumentCard';

@@ -9,6 +9,7 @@ export type {
   MessageContent,
   TextMessageContent,
   MarkdownMessageContent,
+  AiDocumentMessageContent,
   ImageMessageContent,
   ImageGroupMessageContent,
   TextImageMessageContent,

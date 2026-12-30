@@ -129,6 +129,8 @@ export function describeQuotedContent(content: QuotedContent): {
       return { label: `Voice message · ${content.duration}`, Glyph: Mic };
     case 'document':
       return { label: content.fileName, Glyph: FileText };
+    case 'aiDocument':
+      return { label: content.title, Glyph: FileText };
     case 'location':
       return { label: content.label, Glyph: MapPin };
     case 'contact':
@@ -199,10 +201,11 @@ function QuoteArtefact({
       );
 
     case 'document':
+    case 'aiDocument':
     case 'location':
     case 'contact':
     case 'link': {
-      const Glyph = { document: FileText, location: MapPin, contact: User, link: Link2 }[content.kind];
+      const Glyph = { document: FileText, aiDocument: FileText, location: MapPin, contact: User, link: Link2 }[content.kind];
       return (
         <View style={[styles.tile, { backgroundColor: skin.quoteTileFill }]}>
           <Glyph

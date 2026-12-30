@@ -13,6 +13,7 @@ import { LocationMedia } from './LocationMedia';
 import { MediaBadge, PlayHalo } from './MediaChrome';
 import { MessageMeta, MessageMetaProps } from './MessageMeta';
 import { MarkdownMessage } from '../../MarkdownMessage';
+import { DocumentCard } from '../../DocumentCard';
 import { TextContent } from './TextContent';
 import { VoiceContent } from './VoiceContent';
 
@@ -94,6 +95,19 @@ export function MessageContent({ direction, content, meta, header, quote, sender
             selectable={content.selectable}
             testID={id('markdown')}
           />
+          <MessageMeta {...metaProps} />
+        </View>
+      );
+
+    case 'aiDocument':
+      return (
+        <View style={[styles.flowPad, styles.aiDocument]}>
+          {header}
+          {quote}
+          {!!content.text && (
+            <MarkdownMessage tone={direction} text={content.text} onLinkPress={content.onLinkPress} testID={id('markdown')} />
+          )}
+          <DocumentCard {...content.document} tone={direction} testID={id('aiDocument')} />
           <MessageMeta {...metaProps} />
         </View>
       );
@@ -344,6 +358,11 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
     gap: 6,
+  },
+  // The card is a panel of its own: tighter side padding, more room between parts.
+  aiDocument: {
+    paddingHorizontal: spacing.sm + 2,
+    gap: spacing.sm,
   },
   mediaFrame: {
     overflow: 'hidden',

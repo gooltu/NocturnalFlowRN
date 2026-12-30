@@ -101,7 +101,7 @@ export function MessageBubble({
     !isSticker && skin.corners,
     !isSticker && { backgroundColor: skin.fill },
     isMedia && { width: windowWidth * MEDIA_BUBBLE_WIDTH_FRACTION },
-    isWideMarkdown && { width: windowWidth * MARKDOWN_BUBBLE_WIDTH_FRACTION },
+    (isWideMarkdown || content.kind === 'aiDocument') && { width: windowWidth * MARKDOWN_BUBBLE_WIDTH_FRACTION },
     // Text bubbles are positioned by the width-limiter row below instead —
     // this own alignSelf would just fight that row's flex-shrink squeeze.
     !isText && { alignSelf },

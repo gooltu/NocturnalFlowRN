@@ -1,5 +1,6 @@
 import { ImageSourcePropType, StyleProp, ViewStyle } from 'react-native';
 import { DeliveryState } from '../../atoms/DeliveryStatus';
+import type { DocumentCardProps } from '../DocumentCard';
 
 /** Which side of the thread the message sits on. Drives fill, text colour,
  * corner rounding and alignment. */
@@ -179,9 +180,23 @@ export interface LinkMessageContent {
   onPress?: () => void;
 }
 
+/** A Jewel AI document (see `DocumentCard`): an optional lead-in written in
+ * Markdown, then the document's card. Takes the same definite width as wide
+ * Markdown. Not to be confused with `document`, a shared file. */
+export interface AiDocumentMessageContent {
+  kind: 'aiDocument';
+  /** The short chat reply that came with the document. */
+  text?: string;
+  /** The card; its tone follows the bubble's direction. */
+  document: Omit<DocumentCardProps, 'tone' | 'testID'>;
+  /** Called with a tapped link's address in `text`. */
+  onLinkPress?: (url: string) => void;
+}
+
 export type MessageContent =
   | TextMessageContent
   | MarkdownMessageContent
+  | AiDocumentMessageContent
   | ImageMessageContent
   | ImageGroupMessageContent
   | TextImageMessageContent
@@ -205,6 +220,7 @@ export type QuotedContent =
   | { kind: 'imageGroup'; thumbnails: ImageSourcePropType[]; count?: number }
   | { kind: 'voice'; duration: string }
   | { kind: 'document'; fileName: string }
+  | { kind: 'aiDocument'; title: string }
   | { kind: 'location'; label: string }
   | { kind: 'contact'; name: string }
   | { kind: 'link'; title?: string; url: string };
