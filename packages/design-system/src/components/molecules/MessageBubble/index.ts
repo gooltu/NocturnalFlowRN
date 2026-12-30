@@ -1,5 +1,6 @@
 export { MessageBubble } from './MessageBubble';
 export { describeQuotedContent } from './parts/QuoteBlock';
+export { MARKDOWN_BUBBLE_WIDTH_FRACTION } from './bubbleTheme';
 export { LONG_TEXT_COLLAPSED_LENGTH, LONG_TEXT_COLLAPSED_LINES } from './parts/TextContent';
 export type {
   MessageBubbleProps,
@@ -7,6 +8,8 @@ export type {
   MessageContext,
   MessageContent,
   TextMessageContent,
+  MarkdownMessageContent,
+  AiDocumentMessageContent,
   ImageMessageContent,
   ImageGroupMessageContent,
   TextImageMessageContent,

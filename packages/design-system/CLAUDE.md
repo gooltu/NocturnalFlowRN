@@ -98,7 +98,8 @@ memo dependency.
   `headlineMd`, `bodyLg`, `bodyMd`, `labelLg`, `labelSm`. Spread into a style array/object; already
   carries `fontFamily`/`fontSize`/`lineHeight`(/`letterSpacing` on labels).
 - `fontFamilies` — raw family-name strings (`jakartaBold`, `jakartaSemiBold`, `interRegular`,
-  `interMedium`, `interSemiBold`) if you need one outside `typography`.
+  `interMedium`, `interSemiBold`, and `mono`, the platform monospace face) if you need one outside
+  `typography`. `typography.code` is the code style (mono, 13/20).
 - `states` — `pressedOpacity=0.7`, `disabledOpacity=0.38`, `pressedScale=0.97`. Apply as inline
   style-array entries on press/disabled, never `:hover` or color-alone.
 - `iconTokens` — for sizing `lucide-react-native` icons directly: `strokeWidth=2`, `sizeSm=16`,
@@ -107,7 +108,8 @@ memo dependency.
   `standard/decelerate/accelerate` bezier curves).
 - `ThemeColors` — type of the full color-token map (~60 keys: `surface*`, `onSurface*`, `primary*`,
   `secondary*`, `tertiary*`, `error*`, semantic tokens like `presenceOnline`, `readReceipt`,
-  `buttonGlow`, `backdrop`, `headerScrim`, `navBar`, `navActive`). Never import `colors.ts`
+  `buttonGlow`, `backdrop`, `headerScrim`, `navBar`, `navActive`, and the code-only syntax colours
+  `codeKeyword`/`codeString`/`codeNumber`/`codeComment`). Never import `colors.ts`
   directly or reference a hex value — always go through a `ThemeColors` instance.
 
 ## Component index
@@ -138,6 +140,14 @@ Molecules — composed from atoms:
 | `ProgressBar` | `progress` (0–1), `label?`, `value?` | Also used bare (no label/value) inside `Header`'s gamebar. |
 | `MediaBubble` | `source`, `caption?`, `timestamp`, `variant?: 'incoming'\|'outgoing'`, `icon?: SVGIconName` | Standalone image bubble. Superseded by `MessageBubble` `content.kind: 'image'/'textImage'` for chat-thread use — keep for other one-off image-bubble needs. |
 | `VoiceNote` | `duration`, `variant?`, `waveform?: number[]`, `icon?: SVGIconName` | Standalone voice-note bubble. Superseded by `MessageBubble` `content.kind: 'voice'` for chat-thread use. |
+| `MarkdownMessage` | `text`, `tone?: 'incoming'\|'outgoing'\|'surface'` (default `'surface'`), `onLinkPress?(url)`, `onCopyCode?(code)`, `selectable?` | Renders Markdown (an AI answer): **bold**/*italic*/~~strike~~/`code`/links/inline maths, headings, nested and task lists, quotes, callouts (`> [!NOTE\|TIP\|IMPORTANT\|WARNING\|CAUTION]`), fenced code → `CodeBlock`, pipe tables → `DataTable` (+ `SimpleBarChart` when it's a label column and 3–12 numbers), `$$…$$`/`\[…\]` → `MathBlock`, ```` ```stats ```` (`Label: value (note)` lines) → `StatGrid`, ```` ```chart ```` (`Label: number` lines, optional `title:`) → `SimpleBarChart`, `---`. Safe on half-streamed text: re-render on every piece. Helpers: `parseMarkdown`, `parseInline`, `hasWideBlocks`, `markdownToPlainText` (for copy/previews), and `latexToReadable` (utils). In a thread use `MessageBubble` `content.kind: 'markdown'` instead. |
+| `CodeBlock` | `code`, `language?`, `onCopy?(code)`, `open?` | Language label + Copy (shown when `onCopy` is set and `open` isn't) on a header strip; monospace body, light highlighting (`highlightCode`), scrolls sideways. No clipboard inside: pass e.g. `expo-clipboard`. |
+| `DataTable` | `columns: {title, align?, width?}[]`, `rows: string[][]`, `renderCell?` | Header row + striped rows, numeric columns right-align, widths estimated from content (56–220), scrolls sideways. |
+| `DocumentCard` | `kind: 'report'\|'study'\|'letter'\|'data'\|'guide'`, `title`, `summary?`, `status?: 'writing'\|'done'\|'partial'\|'failed'\|'expired'` (default `'done'`), `progress?: {section, of}`, `sections?`, `charts?`, `readMinutes?`, `answers?`, `tone?: 'incoming'\|'outgoing'\|'surface'`, `onOpen?`, `onSendToChat?`, `onDownload?`, `onCopy?`, `onRetry?` | A Jewel AI document: kind tile and label, title (2 lines), summary (2 lines), a meta line ("6 sections · 3 charts · 4 min read · Uses 2 answers"), then Open (`ButtonPrimary`) and icon buttons for each handler given. `writing` shows a `ProgressBar` and "Writing section 3 of 6…"; `partial` adds an "Unfinished" badge; `failed` shows a retry; `expired` dims it. With `onOpen`, a done or partial card also opens from a tap on its title area; the buttons sit beside that area, never inside it. Its own neutral panel, so it reads the same on either bubble. Cost is always in answers, never tokens or money. `documentCardMeta(props)` gives the meta line. In a thread use `MessageBubble` `content.kind: 'aiDocument'`. |
+| `Callout` | `variant?: 'note'\|'tip'\|'important'\|'warning'\|'caution'`, `title?`, `children` | Tinted left rule + icon + title, body below. Static content, unlike `Toast`. |
+| `StatTile` / `StatGrid` | `label`, `value`, `note?` / `items` | Key figures as tiles, two per row. |
+| `SimpleBarChart` | `bars: {label, value, display?}[]`, `title?` | Horizontal bars scaled to the largest value; plain Views. |
+| `MathBlock` | `tex` | Display maths as readable Unicode (`latexToReadable`: `\frac{a}{b}`→`a/b`, `x^2`→`x²`, Greek, operators). Not typeset: there is no KaTeX/MathJax. |
 | `ReplyPreview` | `senderName`, `snippet` | Standalone quoted-reply block. Superseded by `MessageBubble`'s `replyTo` prop (nested reply) for chat-thread use — this stays useful above a composer, before send. |
 
 Organisms — screen-level regions:
@@ -190,6 +200,16 @@ change, in this package, not in the consumer).
   to never collapse), `defaultExpanded?` and `onExpand?`. The bubble holds its own expanded state,
   so in a virtualised list remember expanded ids from `onExpand` and pass `defaultExpanded` back,
   or a row re-collapses after it scrolls off-screen and remounts.
+- `{ kind: 'markdown', text, onLinkPress?, onCopyCode?, selectable? }` — rich text through
+  `MarkdownMessage` (see the molecules table), e.g. an AI answer. Never collapses. With a code
+  block, table, maths, chart, stats or callout the bubble takes a definite
+  `MARKDOWN_BUBBLE_WIDTH_FRACTION` (0.88) of the window so those can scroll sideways; otherwise it
+  shrink-wraps like `text`. The body's ID is `.markdown`.
+- `{ kind: 'aiDocument', text?, document, onLinkPress? }` — a Jewel AI document: the optional
+  lead-in through `MarkdownMessage`, then a `DocumentCard` (`document` is its props without
+  `tone`/`testID`; the tone follows the bubble). Takes `MARKDOWN_BUBBLE_WIDTH_FRACTION` of the
+  window. The card's ID is `.aiDocument`. Not the same as `document`, which is a shared file.
+  Quote it with `{ kind: 'aiDocument', title }`.
 - `{ kind: 'image', source, aspectRatio?, onPress? }`
 - `{ kind: 'imageGroup', sources: ImageSourcePropType[], onPressItem?(index) }` — 2×2 grid, `+N`
   overflow badge past 4.
@@ -295,7 +315,12 @@ and `testIDSegment(text)` to turn a route name or label into one kebab-case segm
 | `Header` | `testID` | `.back`, `.identity`, `.title`, `.subtitle`, `.action.<key>`, `.gamebar` |
 | `NavigationBar` | `testID` | `.tab.<key>` (also `accessibilityState.selected`) |
 | `ChatInputBar` | `testID` | `.input`, `.send` / `.mic` (same button: `.send` when there's text, `.mic` when empty; always `.send` with `showVoiceNote={false}`), `.emoji`, `.attach` (absent with `showAttach={false}`), `.reply`, `.cancel-reply`; panel: `.panel`, `.panel.tab.<emoji\|sticker\|gif>`, `.panel.search`, `.panel.grid`, `.panel.item.<index>`; recorder: `.recorder`, `.recorder.discard`, `.recorder.preview-play`, `.recorder.stop`, `.recorder.send` |
-| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.contact`, `.sticker`, `.caption`, `.retry` |
+| `MarkdownMessage` | `testID` | `.code.<i>`, `.table.<i>`, `.table.<i>.chart`, `.math.<i>`, `.stats.<i>`, `.chart.<i>`, `.callout.<i>` (counted per kind, in reading order) |
+| `CodeBlock` | `testID` | `.copy`, `.code` |
+| `DataTable` | `testID` | `.row.<i>` |
+| `StatGrid` / `SimpleBarChart` / `Callout` | `testID` | `.tile.<i>` / `.bar.<i>` / `.title` |
+| `DocumentCard` | `testID` | `.preview` (tappable title area), `.title`, `.summary`, `.meta`, `.status` (badge), `.progress`, `.open`, `.send`, `.download`, `.copy`, `.retry` |
+| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.markdown`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.aiDocument`, `.contact`, `.sticker`, `.caption`, `.retry` |
 | `AttachmentSheet` | the sheet | `.backdrop`, `.option.<photos\|camera\|file\|audio>` |
 | `ButtonPrimary` / `ButtonGhost` | `testID` | `.icon` (only when `icon` is set) |
 | `EmptyState` | `testID` | `.title`, `.action` |

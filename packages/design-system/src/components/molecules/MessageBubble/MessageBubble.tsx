@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { subTestID } from '../../../utils';
 import { states, useThemeColors, useStyles, ThemeColors } from '../../../theme';
-import { bubbleSkin, MEDIA_BUBBLE_WIDTH_FRACTION } from './bubbleTheme';
+import { bubbleSkin, MARKDOWN_BUBBLE_WIDTH_FRACTION, MEDIA_BUBBLE_WIDTH_FRACTION } from './bubbleTheme';
+import { hasWideBlocks, parseMarkdown } from '../MarkdownMessage/parseMarkdown';
 import { MessageContent } from './parts/MessageContent';
 import { MessageMeta } from './parts/MessageMeta';
 import { QuoteBlock } from './parts/QuoteBlock';
@@ -62,7 +63,14 @@ export function MessageBubble({
 
   const isMedia = MEDIA_KINDS.has(content.kind);
   const isSticker = content.kind === 'sticker';
-  const isText = content.kind === 'text';
+  const markdownText = content.kind === 'markdown' ? content.text : null;
+  const isWideMarkdown = useMemo(
+    () => markdownText !== null && hasWideBlocks(parseMarkdown(markdownText)),
+    [markdownText],
+  );
+  // Plain Markdown (paragraphs, lists) sizes like text; wide Markdown takes
+  // a definite width like media.
+  const isText = content.kind === 'text' || (markdownText !== null && !isWideMarkdown);
 
   const wrap = (element: React.ReactNode) =>
     onSwipeReply ? (
@@ -93,6 +101,7 @@ export function MessageBubble({
     !isSticker && skin.corners,
     !isSticker && { backgroundColor: skin.fill },
     isMedia && { width: windowWidth * MEDIA_BUBBLE_WIDTH_FRACTION },
+    (isWideMarkdown || content.kind === 'aiDocument') && { width: windowWidth * MARKDOWN_BUBBLE_WIDTH_FRACTION },
     // Text bubbles are positioned by the width-limiter row below instead —
     // this own alignSelf would just fight that row's flex-shrink squeeze.
     !isText && { alignSelf },

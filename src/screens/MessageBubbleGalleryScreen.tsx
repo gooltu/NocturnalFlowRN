@@ -12,6 +12,7 @@ import {
   DeliveryState,
   MessageBubble,
   MessageContent,
+  AiDocumentMessageContent,
   MessageContext,
   MessageDirection,
   QuotedContent,
@@ -50,7 +51,62 @@ const TYPES: {
   { n: 14, title: 'Reply · Image Group', content: () => ({ kind: 'text', text: "The third one — that's the cover." }), replyTo: { kind: 'imageGroup', thumbnails: [img('a'), img('b'), img('c'), img('d')], count: 4 } },
   { n: 15, title: 'Reply · Voice Note', content: () => ({ kind: 'text', text: 'Heard it — booking the table now.' }), replyTo: { kind: 'voice', duration: '0:14' } },
   { n: 16, title: 'Long Text (Show more)', content: () => ({ kind: 'text', text: LONG_TEXT }) },
+  { n: 17, title: 'Markdown', content: () => ({ kind: 'markdown', text: MARKDOWN_SHORT }) },
+  { n: 18, title: 'Markdown · Rich (AI answer)', content: () => ({ kind: 'markdown', text: MARKDOWN_RICH, onCopyCode: () => {} }) },
+  { n: 19, title: 'AI Document', content: (d) => aiDoc(d, { status: 'done', sections: 6, charts: 3, readMinutes: 4, answers: 2 }) },
+  { n: 20, title: 'AI Document · Writing', content: (d) => aiDoc(d, { status: 'writing', progress: { section: 3, of: 6 } }) },
+  { n: 21, title: 'AI Document · Unfinished', content: (d) => aiDoc(d, { status: 'partial', sections: 2, answers: 2 }) },
+  { n: 22, title: 'AI Document · Failed', content: (d) => aiDoc(d, { status: 'failed', onRetry: () => {} }) },
+  { n: 23, title: 'AI Document · Expired', content: (d) => aiDoc(d, { status: 'expired' }) },
+  { n: 24, title: 'Reply · AI Document', content: () => ({ kind: 'text', text: 'Read it, the chart on page 2 is great.' }), replyTo: { kind: 'aiDocument', title: 'Six Largest Cities of India' } },
 ];
+
+/** A Jewel AI document as the AI thread shows it (incoming, with its lead-in)
+ * or as a friend forwarded it (outgoing, card only). */
+function aiDoc(d: MessageDirection, document: Partial<AiDocumentMessageContent['document']>): MessageContent {
+  const noop = () => {};
+  return {
+    kind: 'aiDocument',
+    text: d === 'incoming' ? 'Here is a short report on the six largest cities, with a chart comparing them.' : undefined,
+    document: {
+      kind: 'report',
+      title: 'Six Largest Cities of India: Population and Growth',
+      summary: 'Population, 20-year growth and a chart comparing Delhi, Mumbai, Kolkata, Bengaluru, Chennai and Hyderabad.',
+      onOpen: noop,
+      onSendToChat: noop,
+      onDownload: noop,
+      onCopy: noop,
+      ...document,
+    },
+  };
+}
+
+const MARKDOWN_SHORT = 'Here are **three** quick ideas:\n\n1. Rooftop dinner\n2. *Late* movie\n3. Board games at `Maya\'s`';
+
+/** Every block `MarkdownMessage` knows, as an AI answer would write it. */
+const MARKDOWN_RICH = [
+  '## Solving a quadratic',
+  'For $ax^2 + bx + c = 0$ the roots are:',
+  '$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$',
+  '> [!TIP]',
+  '> Check the discriminant $\\Delta = b^2 - 4ac$ first.',
+  '```python',
+  'def roots(a, b, c):',
+  '    d = (b * b - 4 * a * c) ** 0.5  # discriminant',
+  '    return (-b + d) / (2 * a), (-b - d) / (2 * a)',
+  '```',
+  '| City | Rain (mm) |',
+  '|---|---:|',
+  '| Mumbai | 2,400 |',
+  '| Delhi | 790 |',
+  '| Chennai | 1,400 |',
+  '```stats',
+  'Mean: 1,530',
+  'Max: 2,400 (Mumbai)',
+  '```',
+  '- [x] Read the [docs](https://example.com)',
+  '- [ ] ~~Guess~~ measure',
+].join('\n');
 
 /** Long enough to collapse behind "Show more" (see `LONG_TEXT_COLLAPSED_LENGTH`). */
 const LONG_TEXT = Array.from(
