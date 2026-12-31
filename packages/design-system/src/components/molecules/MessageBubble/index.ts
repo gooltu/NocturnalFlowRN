@@ -12,6 +12,7 @@ export type {
   AiDocumentMessageContent,
   ImageMessageContent,
   ImageGroupMessageContent,
+  MediaTile,
   TextImageMessageContent,
   StickerMessageContent,
   GifMessageContent,

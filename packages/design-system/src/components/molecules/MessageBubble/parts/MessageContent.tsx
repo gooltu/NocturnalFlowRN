@@ -155,8 +155,16 @@ export function MessageContent({ direction, content, meta, header, quote, sender
     case 'imageGroup':
       return (
         <MediaFrame header={header} quote={quote}>
-          <ImageGrid sources={content.sources} onPressItem={content.onPressItem} testID={testID} />
-          <CaptionStrip meta={metaProps} />
+          <ImageGrid
+            tiles={content.tiles ?? (content.sources ?? []).map((source) => ({ source }))}
+            onPressItem={content.onPressItem}
+            testID={testID}
+          />
+          <CaptionStrip meta={metaProps}>
+            {!!content.caption && (
+              <Text testID={id('caption')} style={[typography.bodyMd, { color: skin.text }]}>{content.caption}</Text>
+            )}
+          </CaptionStrip>
         </MediaFrame>
       );
 
@@ -195,7 +203,11 @@ export function MessageContent({ direction, content, meta, header, quote, sender
               <MediaBadge label={content.duration} />
             </View>
           </Tappable>
-          <CaptionStrip meta={metaProps} />
+          <CaptionStrip meta={metaProps}>
+            {!!content.caption && (
+              <Text testID={id('caption')} style={[typography.bodyMd, { color: skin.text }]}>{content.caption}</Text>
+            )}
+          </CaptionStrip>
         </MediaFrame>
       );
 

@@ -59,6 +59,11 @@ const TYPES: {
   { n: 22, title: 'AI Document · Failed', content: (d) => aiDoc(d, { status: 'failed', onRetry: () => {} }) },
   { n: 23, title: 'AI Document · Expired', content: (d) => aiDoc(d, { status: 'expired' }) },
   { n: 24, title: 'Reply · AI Document', content: () => ({ kind: 'text', text: 'Read it, the chart on page 2 is great.' }), replyTo: { kind: 'aiDocument', title: 'Six Largest Cities of India' } },
+  { n: 25, title: 'Album · Photos + Videos', content: () => ({ kind: 'imageGroup', tiles: [{ source: img('a') }, { source: img('concert'), kind: 'video', duration: '0:42' }, { source: img('c') }, { source: img('d'), kind: 'video', duration: '1:05' }] }) },
+  { n: 26, title: 'Album · Caption + Overflow', content: (d) => ({ kind: 'imageGroup', tiles: [{ source: img('a') }, { source: img('b'), kind: 'video', duration: '0:12' }, { source: img('c') }, { source: img('d'), kind: 'video', duration: '0:30' }, { source: img('e') }], caption: d === 'outgoing' ? 'The whole night, in order.' : 'From the rooftop.' }) },
+  { n: 27, title: 'Video + Caption', content: () => ({ kind: 'video', thumbnail: img('concert'), duration: '0:42', caption: 'The drop at 0:19.' }) },
+  { n: 28, title: 'Reply · Album (mixed)', content: () => ({ kind: 'text', text: 'Second clip is the best one.' }), replyTo: { kind: 'imageGroup', thumbnails: [img('a'), img('concert'), img('c'), img('d')], count: 5, videoCount: 2 } },
+  { n: 29, title: 'Reply · Album (videos)', content: () => ({ kind: 'text', text: 'Watching these now.' }), replyTo: { kind: 'imageGroup', thumbnails: [img('concert'), img('lights')], count: 2, videoCount: 2 } },
 ];
 
 /** A Jewel AI document as the AI thread shows it (incoming, with its lead-in)

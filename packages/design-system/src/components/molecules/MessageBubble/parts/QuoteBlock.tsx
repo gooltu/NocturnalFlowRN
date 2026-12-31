@@ -120,11 +120,12 @@ export function describeQuotedContent(content: QuotedContent): {
       return { label: 'Sticker', Glyph: StickerGlyph };
     case 'gif':
       return { label: 'GIF', Glyph: Film };
-    case 'imageGroup':
-      return {
-        label: `${content.count ?? content.thumbnails.length} photos`,
-        Glyph: Images,
-      };
+    case 'imageGroup': {
+      const count = content.count ?? content.thumbnails.length;
+      const videos = content.videoCount ?? 0;
+      const noun = videos <= 0 ? 'photos' : videos >= count ? 'videos' : 'items';
+      return { label: `${count} ${noun}`, Glyph: Images };
+    }
     case 'voice':
       return { label: `Voice message · ${content.duration}`, Glyph: Mic };
     case 'document':

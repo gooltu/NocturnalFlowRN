@@ -211,13 +211,19 @@ change, in this package, not in the consumer).
   window. The card's ID is `.aiDocument`. Not the same as `document`, which is a shared file.
   Quote it with `{ kind: 'aiDocument', title }`.
 - `{ kind: 'image', source, aspectRatio?, onPress? }`
-- `{ kind: 'imageGroup', sources: ImageSourcePropType[], onPressItem?(index) }` — 2×2 grid, `+N`
-  overflow badge past 4.
+- `{ kind: 'imageGroup', sources?: ImageSourcePropType[], tiles?: MediaTile[], caption?, onPressItem?(index) }`
+  — 2×2 grid, `+N` overflow badge past 4. Pass `sources` for photos only, or `tiles` for an album
+  of photos and videos (`tiles` wins when both are given; give one of them).
+  `MediaTile = { source, kind?: 'image' | 'video', duration? }` (exported). A video tile draws a
+  small centred play glyph and its `duration` as a bottom-right badge, except on the last visible
+  tile when the `+N` scrim covers it; its accessibility label is "Video i of n" (photos: "Photo i
+  of n"). `caption` sits under the grid like `textImage`'s (`.caption`).
 - `{ kind: 'textImage', source, caption, aspectRatio?, onPress? }`
 - `{ kind: 'sticker', source, size?, caption? }` — no bubble fill; art, an optional caption
   line, then timestamp.
 - `{ kind: 'gif', source, aspectRatio?, onPress? }` — renders a `GIF` badge.
-- `{ kind: 'video', thumbnail, duration, aspectRatio?, onPlay? }`
+- `{ kind: 'video', thumbnail, duration, aspectRatio?, caption?, onPlay? }` — `caption` sits under
+  the video like `textImage`'s (`.caption`).
 - `{ kind: 'voice', duration, waveform?: number[], progress?: number, playing?, onTogglePlay? }`
 - `{ kind: 'document', fileName, fileSize, fileType, status?: AttachmentStatus, onPress? }`
 - `{ kind: 'location', label, address?, mapImage?: ImageSourcePropType, status?: AttachmentStatus, onPress? }`
@@ -239,7 +245,9 @@ state to set — that's just the default look with `status` omitted.
 block inside the bubble. `QuotedContent` is a **separate**, narrower union (thumbnails/snippets,
 not full content — e.g. `{ kind: 'image', thumbnail }` not `source`): `text`, `image`, `video`,
 `sticker`, `gif`, `imageGroup`, `voice`, `document` (`{ fileName }`), `location` (`{ label }`),
-`contact` (`{ name }`), `link` (`{ title?, url }`).
+`contact` (`{ name }`), `link` (`{ title?, url }`). `imageGroup` is
+`{ thumbnails, count?, videoCount? }`: the label reads "N photos" with no videos, "N videos" when
+all `count` are videos, otherwise "N items"; the mini grid shows the first four thumbnails.
 
 Reactions (e.g. `ReactionPill` rows) are **not** part of `MessageBubble` — render them separately,
 positioned under the bubble, keyed off your own message data.
@@ -320,7 +328,7 @@ and `testIDSegment(text)` to turn a route name or label into one kebab-case segm
 | `DataTable` | `testID` | `.row.<i>` |
 | `StatGrid` / `SimpleBarChart` / `Callout` | `testID` | `.tile.<i>` / `.bar.<i>` / `.title` |
 | `DocumentCard` | `testID` | `.preview` (tappable title area), `.title`, `.summary`, `.meta`, `.status` (badge), `.progress`, `.open`, `.send`, `.download`, `.copy`, `.retry` |
-| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.markdown`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.aiDocument`, `.contact`, `.sticker`, `.caption`, `.retry` |
+| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.markdown`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.tile.<i>.video` (imageGroup video tile), `.voice`, `.voice.play`, `.document`, `.aiDocument`, `.contact`, `.sticker`, `.caption` (textImage, imageGroup, video), `.retry` |
 | `AttachmentSheet` | the sheet | `.backdrop`, `.option.<photos\|camera\|file\|audio>` |
 | `ButtonPrimary` / `ButtonGhost` | `testID` | `.icon` (only when `icon` is set) |
 | `EmptyState` | `testID` | `.title`, `.action` |

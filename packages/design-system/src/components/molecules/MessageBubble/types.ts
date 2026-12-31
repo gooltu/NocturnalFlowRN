@@ -63,12 +63,29 @@ export interface ImageMessageContent {
   onPress?: () => void;
 }
 
+/** One tile of an `imageGroup` album: a photo, or a video's thumbnail. */
+export interface MediaTile {
+  source: ImageSourcePropType;
+  /** Defaults to `'image'`. A video tile draws a small play glyph and its
+   * `duration` badge. */
+  kind?: 'image' | 'video';
+  /** e.g. "0:42", shown on video tiles */
+  duration?: string;
+}
+
 /** 2×2 grid with a `+N` overflow badge on the last tile when more than four
- * photos are supplied. Two photos render as a single row, three as a row plus
- * a full-width tile. */
+ * items are supplied. Two items render as a single row, three as a row plus
+ * a full-width tile. Pass `tiles` for an album that mixes photos and videos,
+ * or `sources` for photos only; when both are given, `tiles` wins. One of the
+ * two is needed. */
 export interface ImageGroupMessageContent {
   kind: 'imageGroup';
-  sources: ImageSourcePropType[];
+  /** Photos only. Ignored when `tiles` is given. */
+  sources?: ImageSourcePropType[];
+  /** Photos and videos, in order. Wins over `sources`. */
+  tiles?: MediaTile[];
+  /** Text under the grid, drawn like `textImage`'s caption. */
+  caption?: string;
   onPressItem?: (index: number) => void;
 }
 
@@ -106,6 +123,8 @@ export interface VideoMessageContent {
   thumbnail: ImageSourcePropType;
   duration: string;
   aspectRatio?: number;
+  /** Text under the video, drawn like `textImage`'s caption. */
+  caption?: string;
   onPlay?: () => void;
 }
 
@@ -217,7 +236,15 @@ export type QuotedContent =
   | { kind: 'video'; thumbnail: ImageSourcePropType; duration?: string }
   | { kind: 'sticker'; source: ImageSourcePropType }
   | { kind: 'gif'; thumbnail: ImageSourcePropType }
-  | { kind: 'imageGroup'; thumbnails: ImageSourcePropType[]; count?: number }
+  | {
+      kind: 'imageGroup';
+      thumbnails: ImageSourcePropType[];
+      /** Items in the album; defaults to `thumbnails.length`. */
+      count?: number;
+      /** How many of `count` are videos. The label reads "N photos" with
+       * none, "N videos" when all are, otherwise "N items". */
+      videoCount?: number;
+    }
   | { kind: 'voice'; duration: string }
   | { kind: 'document'; fileName: string }
   | { kind: 'aiDocument'; title: string }
@@ -257,7 +284,7 @@ export interface MessageBubbleProps {
   /** Stable ID for E2E tools (Maestro/Detox), set on the bubble itself. Child
    * elements derive from it: `.text`, `.sender`, `.quote`, `.meta`,
    * `.timestamp`, `.status`, `.text.more` (the "Show more" link on long
-   * text), `.media`, `.tile.<i>`, `.voice.play`,
+   * text), `.media`, `.tile.<i>`, `.tile.<i>.video`, `.voice.play`,
    * `.document`, `.contact`, `.sticker`, `.caption`, `.retry`. */
   testID?: string;
 }
