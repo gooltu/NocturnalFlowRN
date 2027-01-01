@@ -2,7 +2,12 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { subTestID } from '../../../utils';
 import { states, useThemeColors, useStyles, ThemeColors } from '../../../theme';
-import { bubbleSkin, MARKDOWN_BUBBLE_WIDTH_FRACTION, MEDIA_BUBBLE_WIDTH_FRACTION } from './bubbleTheme';
+import {
+  bubbleSkin,
+  MARKDOWN_BUBBLE_WIDTH_FRACTION,
+  MEDIA_BUBBLE_WIDTH_FRACTION,
+  TEXT_BUBBLE_MAX_WIDTH_FRACTION,
+} from './bubbleTheme';
 import { hasWideBlocks, parseMarkdown } from '../MarkdownMessage/parseMarkdown';
 import { MessageContent } from './parts/MessageContent';
 import { MessageMeta } from './parts/MessageMeta';
@@ -133,11 +138,19 @@ export function MessageBubble({
   // content cell's flexShrink: 1 only has the remaining ≤75% to work with —
   // shrinking below its natural size when content would exceed that, and
   // doing nothing (staying at its smaller natural size) otherwise. No
-  // minWidth/maxWidth/explicit width anywhere in this mechanism.
+  // percentage minWidth/maxWidth in this mechanism: those need every
+  // ancestor to have a definite width. The one cap is in pixels, from the
+  // window (`TEXT_BUBBLE_MAX_WIDTH_FRACTION`): a backstop for when the row
+  // itself gets no definite width (a shrink-wrapped parent), where the 25%
+  // filler resolves to nothing and wrapping text would otherwise take the
+  // parent's full width. With a definite row it never binds, since 75% of
+  // the row is at most 75% of the window.
   return (
     <View style={styles.widthLimiterRow}>
       {isOutgoing && <View style={styles.widthLimiterFiller} />}
-      <View style={styles.widthLimiterContent}>{wrapped}</View>
+      <View style={[styles.widthLimiterContent, { maxWidth: windowWidth * TEXT_BUBBLE_MAX_WIDTH_FRACTION }]}>
+        {wrapped}
+      </View>
       {!isOutgoing && <View style={styles.widthLimiterFiller} />}
     </View>
   );
