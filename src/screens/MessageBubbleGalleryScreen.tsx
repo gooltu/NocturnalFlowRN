@@ -16,9 +16,11 @@ import {
   MessageContext,
   MessageDirection,
   QuotedContent,
+  CollapsibleTextOptions,
+  TextLink,
 } from '@nocturnalflow/design-system';
 
-const img = (seed: string) => ({ uri: `https://picsum.photos/seed/${seed}/600/450` });
+const img = (seed: string, w = 600, h = 450) => ({ uri: `https://picsum.photos/seed/${seed}/${w}/${h}` });
 const sticker = require('../../assets/jewelbox.png');
 
 const STATES: { direction: MessageDirection; context: MessageContext; label: string }[] = [
@@ -59,6 +61,20 @@ const TYPES: {
   { n: 22, title: 'AI Document · Failed', content: (d) => aiDoc(d, { status: 'failed', onRetry: () => {} }) },
   { n: 23, title: 'AI Document · Expired', content: (d) => aiDoc(d, { status: 'expired' }) },
   { n: 24, title: 'Reply · AI Document', content: () => ({ kind: 'text', text: 'Read it, the chart on page 2 is great.' }), replyTo: { kind: 'aiDocument', title: 'Six Largest Cities of India' } },
+  { n: 25, title: 'Album · Photos + Videos', content: () => ({ kind: 'imageGroup', tiles: [{ source: img('a') }, { source: img('concert'), kind: 'video', duration: '0:42' }, { source: img('c') }, { source: img('d'), kind: 'video', duration: '1:05' }] }) },
+  { n: 26, title: 'Album · Caption + Overflow', content: (d) => ({ kind: 'imageGroup', tiles: [{ source: img('a') }, { source: img('b'), kind: 'video', duration: '0:12' }, { source: img('c') }, { source: img('d'), kind: 'video', duration: '0:30' }, { source: img('e') }], caption: d === 'outgoing' ? 'The whole night, in order.' : 'From the rooftop.' }) },
+  { n: 27, title: 'Video + Caption', content: () => ({ kind: 'video', thumbnail: img('concert'), duration: '0:42', caption: 'The drop at 0:19.' }) },
+  { n: 28, title: 'Reply · Album (mixed)', content: () => ({ kind: 'text', text: 'Second clip is the best one.' }), replyTo: { kind: 'imageGroup', thumbnails: [img('a'), img('concert'), img('c'), img('d')], count: 5, videoCount: 2 } },
+  { n: 29, title: 'Reply · Album (videos)', content: () => ({ kind: 'text', text: 'Watching these now.' }), replyTo: { kind: 'imageGroup', thumbnails: [img('concert'), img('lights')], count: 2, videoCount: 2 } },
+  { n: 30, title: 'Text + Image · Long Caption (Show more)', content: () => ({ kind: 'textImage', source: img('mugs'), caption: LONG_TEXT }) },
+  { n: 31, title: 'Album · Long Caption (Show more)', content: () => ({ kind: 'imageGroup', tiles: [{ source: img('a') }, { source: img('b'), kind: 'video', duration: '0:12' }, { source: img('c') }], caption: LONG_TEXT, onPressItem: () => {} }) },
+  { n: 32, title: 'Video · Long Caption (Show more)', content: () => ({ kind: 'video', thumbnail: img('concert'), duration: '0:42', caption: LONG_TEXT, onPlay: () => {} }) },
+  { n: 33, title: 'Tall Photo 9:16 (shown 4:5, cropped)', content: () => ({ kind: 'image', source: img('tall', 900, 1600), aspectRatio: 9 / 16 }) },
+  { n: 34, title: 'Wide Photo 3:1 (shown 16:9, cropped)', content: () => ({ kind: 'image', source: img('wide', 1800, 600), aspectRatio: 3 }) },
+  { n: 35, title: 'Reply · Video, one-word reply', content: () => ({ kind: 'text', text: 'hello' }), replyTo: { kind: 'video', thumbnail: img('concert'), duration: '0:05' } },
+  { n: 36, title: 'Reply · Photo, one-word reply', content: () => ({ kind: 'text', text: 'nice' }), replyTo: { kind: 'image', thumbnail: img('rooftop') } },
+  { n: 37, title: 'Text · Link + Phone', content: () => ({ kind: 'text', text: LINK_TEXT, ...linkProps(LINK_TEXT) }) },
+  { n: 38, title: 'Caption · Link', content: () => ({ kind: 'textImage', source: img('mugs'), caption: LINK_CAPTION, ...linkProps(LINK_CAPTION) }) },
 ];
 
 /** A Jewel AI document as the AI thread shows it (incoming, with its lead-in)
@@ -107,6 +123,27 @@ const MARKDOWN_RICH = [
   '- [x] Read the [docs](https://example.com)',
   '- [ ] ~~Guess~~ measure',
 ].join('\n');
+
+/** Stand-in for the app's link detection: marks every URL and phone number
+ * in the text, the way a consumer would before passing `links`. */
+const LINK_PATTERN = /https?:\/\/\S+|\+?\d[\d ()-]{6,}\d/g;
+function findLinks(text: string): TextLink[] {
+  return Array.from(text.matchAll(LINK_PATTERN), (match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    kind: match[0].startsWith('http') ? ('url' as const) : ('phone' as const),
+    value: match[0].startsWith('http') ? match[0] : match[0].replace(/[^\d+]/g, ''),
+  }));
+}
+function linkProps(text: string): Pick<CollapsibleTextOptions, 'links' | 'onPressLink' | 'onLongPressLink'> {
+  return {
+    links: findLinks(text),
+    onPressLink: (link) => console.log('press link', link.value),
+    onLongPressLink: (link) => console.log('long-press link', link.value),
+  };
+}
+const LINK_TEXT = 'Tickets are at https://example.com/tickets, or call the box office on +44 20 7946 0958.';
+const LINK_CAPTION = 'Menu is up at https://example.com/menu';
 
 /** Long enough to collapse behind "Show more" (see `LONG_TEXT_COLLAPSED_LENGTH`). */
 const LONG_TEXT = Array.from(

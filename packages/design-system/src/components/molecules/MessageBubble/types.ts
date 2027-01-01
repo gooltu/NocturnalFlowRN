@@ -10,20 +10,15 @@ export type MessageDirection = 'incoming' | 'outgoing';
  * neither context renders an avatar — identity comes from the Header. */
 export type MessageContext = 'direct' | 'group';
 
-/** Plain text. Wraps at the bubble's max width with the timestamp on its own
- * row underneath — except for a message short enough to confidently fit one
- * line (see `COMPACT_TEXT_MAX_LENGTH` in `MessageContent.tsx`, e.g. "Hi" or a
- * single emoji), which instead renders through a compact variant with the
- * timestamp trailing inline at the end of that line. Chosen automatically
- * from the text itself — not a prop on this type. */
-export interface TextMessageContent {
-  kind: 'text';
-  text: string;
-  /** Long messages render collapsed, with a "Show more" link under the text
-   * that expands the bubble to the full message. A message collapses when it
-   * is longer than `collapsedLength` × 1.25 characters, or has more than
-   * `collapsedLines` lines. The collapsed preview is cut at
-   * whichever limit comes first, on a word boundary, and ends with "…".
+/** How long text collapses behind a "Show more" link. Shared by `text`
+ * messages and media captions (`imageGroup`, `textImage`, `video`), which
+ * collapse the same way with the same defaults. */
+export interface CollapsibleTextOptions {
+  /** Long text renders collapsed, with a "Show more" link under it that
+   * expands the bubble to the whole text. It collapses when it is longer than
+   * `collapsedLength` × 1.25 characters, or has more than `collapsedLines`
+   * lines. The collapsed preview is cut at whichever limit comes first, on a
+   * word boundary, and ends with "…". Expanding is one-way.
    * Defaults: `LONG_TEXT_COLLAPSED_LENGTH` (600) and
    * `LONG_TEXT_COLLAPSED_LINES` (12). Pass `Infinity` to never collapse. */
   collapsedLength?: number;
@@ -35,6 +30,44 @@ export interface TextMessageContent {
   defaultExpanded?: boolean;
   /** Called when the reader taps "Show more". */
   onExpand?: () => void;
+  /** Tappable spans in the text (links, phone numbers), found by the app.
+   * Sorted by `start` and non-overlapping; anything else (out of range,
+   * overlapping an earlier span) is ignored. Each span is underlined in the
+   * skin's link colour, has the accessibility role "link", and has the ID
+   * `<text testID>.link.<i>`, `i` being its index in this array. While the
+   * text is collapsed, spans past the cut are dropped and a span crossing it
+   * is cut short. Omit or pass `[]` for plain text. */
+  links?: TextLink[];
+  /** Called when a span is tapped. Pressing a span (with either handler
+   * set) doesn't fire the bubble's `onPress`/`onLongPress`; swipe-to-reply
+   * still works. */
+  onPressLink?: (link: TextLink) => void;
+  /** Called when a span is long-pressed. */
+  onLongPressLink?: (link: TextLink) => void;
+}
+
+/** A tappable span in message text or a caption (see
+ * `CollapsibleTextOptions.links`). */
+export interface TextLink {
+  /** UTF-16 offset of the span's first character in the text. */
+  start: number;
+  /** UTF-16 offset just past the span's last character (exclusive). */
+  end: number;
+  kind: 'url' | 'phone';
+  /** Whatever the app wants back, e.g. the normalised URL or number. */
+  value: string;
+}
+
+/** Plain text. Wraps at the bubble's max width with the timestamp on its own
+ * row underneath — except for a message short enough to confidently fit one
+ * line (see `COMPACT_TEXT_MAX_LENGTH` in `MessageContent.tsx`, e.g. "Hi" or a
+ * single emoji), which instead renders through a compact variant with the
+ * timestamp trailing inline at the end of that line. Chosen automatically
+ * from the text itself — not a prop on this type. Long text collapses (see
+ * `CollapsibleTextOptions`); the link is `.text.more`. */
+export interface TextMessageContent extends CollapsibleTextOptions {
+  kind: 'text';
+  text: string;
 }
 
 /** Rich text written in Markdown, e.g. an AI answer: headings, lists, code
@@ -58,25 +91,56 @@ export interface MarkdownMessageContent {
 export interface ImageMessageContent {
   kind: 'image';
   source: ImageSourcePropType;
-  /** Defaults to 4:3. */
+  /** The media's own shape, width ÷ height (e.g. 9/16 for a portrait
+   * phone photo). Defaults to 4:3. Clamped to `MEDIA_MIN_ASPECT` (4:5,
+   * tallest) – `MEDIA_MAX_ASPECT` (16:9, widest): media outside that range
+   * fills the box and is cropped, centred (top/bottom when taller, sides
+   * when wider). Pass the real ratio; the bubble does the clamping. */
   aspectRatio?: number;
   onPress?: () => void;
 }
 
+/** One tile of an `imageGroup` album: a photo, or a video's thumbnail. */
+export interface MediaTile {
+  source: ImageSourcePropType;
+  /** Defaults to `'image'`. A video tile draws a small play glyph and its
+   * `duration` badge. */
+  kind?: 'image' | 'video';
+  /** e.g. "0:42", shown on video tiles */
+  duration?: string;
+}
+
 /** 2×2 grid with a `+N` overflow badge on the last tile when more than four
- * photos are supplied. Two photos render as a single row, three as a row plus
- * a full-width tile. */
-export interface ImageGroupMessageContent {
+ * items are supplied. Two items render as a single row, three as a row plus
+ * a full-width tile. Pass `tiles` for an album that mixes photos and videos,
+ * or `sources` for photos only; when both are given, `tiles` wins. One of the
+ * two is needed. */
+export interface ImageGroupMessageContent extends CollapsibleTextOptions {
   kind: 'imageGroup';
-  sources: ImageSourcePropType[];
+  /** Photos only. Ignored when `tiles` is given. */
+  sources?: ImageSourcePropType[];
+  /** Photos and videos, in order. Wins over `sources`. */
+  tiles?: MediaTile[];
+  /** Text under the grid, drawn like `textImage`'s caption; a long one
+   * collapses the same way (the `CollapsibleTextOptions` fields apply to it). */
+  caption?: string;
   onPressItem?: (index: number) => void;
 }
 
-/** Photo stacked above a caption inside one container. */
-export interface TextImageMessageContent {
+/** Photo stacked above a caption inside one container. A long caption
+ * collapses behind "Show more" (`.caption.more`) like long `text`; the
+ * `CollapsibleTextOptions` fields apply to the caption. Tapping "Show more"
+ * only expands: it doesn't fire the photo's `onPress` or the bubble's
+ * `onLongPress`. */
+export interface TextImageMessageContent extends CollapsibleTextOptions {
   kind: 'textImage';
   source: ImageSourcePropType;
   caption: string;
+  /** The media's own shape, width ÷ height (e.g. 9/16 for a portrait
+   * phone photo). Defaults to 4:3. Clamped to `MEDIA_MIN_ASPECT` (4:5,
+   * tallest) – `MEDIA_MAX_ASPECT` (16:9, widest): media outside that range
+   * fills the box and is cropped, centred (top/bottom when taller, sides
+   * when wider). Pass the real ratio; the bubble does the clamping. */
   aspectRatio?: number;
   onPress?: () => void;
 }
@@ -96,16 +160,29 @@ export interface StickerMessageContent {
 export interface GifMessageContent {
   kind: 'gif';
   source: ImageSourcePropType;
+  /** The media's own shape, width ÷ height (e.g. 9/16 for a portrait
+   * phone photo). Defaults to 4:3. Clamped to `MEDIA_MIN_ASPECT` (4:5,
+   * tallest) – `MEDIA_MAX_ASPECT` (16:9, widest): media outside that range
+   * fills the box and is cropped, centred (top/bottom when taller, sides
+   * when wider). Pass the real ratio; the bubble does the clamping. */
   aspectRatio?: number;
   onPress?: () => void;
 }
 
 /** Thumbnail with a centred play control and a duration badge, bottom-right. */
-export interface VideoMessageContent {
+export interface VideoMessageContent extends CollapsibleTextOptions {
   kind: 'video';
   thumbnail: ImageSourcePropType;
   duration: string;
+  /** The media's own shape, width ÷ height (e.g. 9/16 for a portrait
+   * phone photo). Defaults to 4:3. Clamped to `MEDIA_MIN_ASPECT` (4:5,
+   * tallest) – `MEDIA_MAX_ASPECT` (16:9, widest): media outside that range
+   * fills the box and is cropped, centred (top/bottom when taller, sides
+   * when wider). Pass the real ratio; the bubble does the clamping. */
   aspectRatio?: number;
+  /** Text under the video, drawn like `textImage`'s caption; a long one
+   * collapses the same way (the `CollapsibleTextOptions` fields apply to it). */
+  caption?: string;
   onPlay?: () => void;
 }
 
@@ -217,7 +294,15 @@ export type QuotedContent =
   | { kind: 'video'; thumbnail: ImageSourcePropType; duration?: string }
   | { kind: 'sticker'; source: ImageSourcePropType }
   | { kind: 'gif'; thumbnail: ImageSourcePropType }
-  | { kind: 'imageGroup'; thumbnails: ImageSourcePropType[]; count?: number }
+  | {
+      kind: 'imageGroup';
+      thumbnails: ImageSourcePropType[];
+      /** Items in the album; defaults to `thumbnails.length`. */
+      count?: number;
+      /** How many of `count` are videos. The label reads "N photos" with
+       * none, "N videos" when all are, otherwise "N items". */
+      videoCount?: number;
+    }
   | { kind: 'voice'; duration: string }
   | { kind: 'document'; fileName: string }
   | { kind: 'aiDocument'; title: string }
@@ -257,7 +342,9 @@ export interface MessageBubbleProps {
   /** Stable ID for E2E tools (Maestro/Detox), set on the bubble itself. Child
    * elements derive from it: `.text`, `.sender`, `.quote`, `.meta`,
    * `.timestamp`, `.status`, `.text.more` (the "Show more" link on long
-   * text), `.media`, `.tile.<i>`, `.voice.play`,
-   * `.document`, `.contact`, `.sticker`, `.caption`, `.retry`. */
+   * text), `.media`, `.tile.<i>`, `.tile.<i>.video`, `.voice.play`,
+   * `.document`, `.contact`, `.sticker`, `.caption`, `.caption.more` (the
+   * "Show more" link on a long caption), `.text.link.<i>` /
+   * `.caption.link.<i>` (spans from `links`), `.retry`. */
   testID?: string;
 }

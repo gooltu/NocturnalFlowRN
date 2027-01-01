@@ -199,7 +199,16 @@ change, in this package, not in the consumer).
   Expanding is one-way. Optional fields: `collapsedLength?`, `collapsedLines?` (pass `Infinity`
   to never collapse), `defaultExpanded?` and `onExpand?`. The bubble holds its own expanded state,
   so in a virtualised list remember expanded ids from `onExpand` and pass `defaultExpanded` back,
-  or a row re-collapses after it scrolls off-screen and remounts.
+  or a row re-collapses after it scrolls off-screen and remounts. These fields are the
+  exported `CollapsibleTextOptions` type, which media captions share (below).
+  Tappable links and phone numbers: the package doesn't detect them; pass what your app found as
+  `links?: TextLink[]` (`TextLink = { start, end, kind: 'url' | 'phone', value }`, UTF-16 offsets
+  into the text, `end` exclusive, sorted and non-overlapping), plus `onPressLink?(link)` and
+  `onLongPressLink?(link)`. Each span is underlined in the bubble's link colour, has the
+  accessibility role "link" and the ID `<text testID>.link.<i>` (`.text.link.<i>`, or
+  `.caption.link.<i>` on a caption; `i` is its index in `links`). Pressing a span doesn't fire the
+  bubble's `onPress`/`onLongPress`; swipe-to-reply still works. While collapsed, spans past the
+  preview are dropped and one crossing the cut is shortened. No `links` renders plain text.
 - `{ kind: 'markdown', text, onLinkPress?, onCopyCode?, selectable? }` — rich text through
   `MarkdownMessage` (see the molecules table), e.g. an AI answer. Never collapses. With a code
   block, table, maths, chart, stats or callout the bubble takes a definite
@@ -210,14 +219,32 @@ change, in this package, not in the consumer).
   `tone`/`testID`; the tone follows the bubble). Takes `MARKDOWN_BUBBLE_WIDTH_FRACTION` of the
   window. The card's ID is `.aiDocument`. Not the same as `document`, which is a shared file.
   Quote it with `{ kind: 'aiDocument', title }`.
-- `{ kind: 'image', source, aspectRatio?, onPress? }`
-- `{ kind: 'imageGroup', sources: ImageSourcePropType[], onPressItem?(index) }` — 2×2 grid, `+N`
-  overflow badge past 4.
-- `{ kind: 'textImage', source, caption, aspectRatio?, onPress? }`
+- `{ kind: 'image', source, aspectRatio?, onPress? }` — `aspectRatio` is the photo's own
+  width ÷ height (default 4:3). Single media (`image`, `textImage`, `gif`, `video`'s thumbnail) is
+  drawn full width in a box clamped between `MEDIA_MIN_ASPECT` (4/5, tallest) and
+  `MEDIA_MAX_ASPECT` (16/9, widest), both exported along with `clampMediaAspect(ratio)`. Media
+  outside that range fills the box and is cropped, centred: a 9:16 photo loses its top and bottom,
+  a 3:1 panorama its sides. Pass the real ratio; show the full photo in your own viewer. Albums
+  (`imageGroup`, fixed tiles), reply-quote thumbnails (fixed squares) and stickers aren't clamped.
+- `{ kind: 'imageGroup', sources?: ImageSourcePropType[], tiles?: MediaTile[], caption?, onPressItem?(index) }`
+  — 2×2 grid, `+N` overflow badge past 4. Pass `sources` for photos only, or `tiles` for an album
+  of photos and videos (`tiles` wins when both are given; give one of them).
+  `MediaTile = { source, kind?: 'image' | 'video', duration? }` (exported). A video tile draws a
+  small centred play glyph and its `duration` as a bottom-right badge, except on the last visible
+  tile when the `+N` scrim covers it; its accessibility label is "Video i of n" (photos: "Photo i
+  of n"). `caption` sits under the grid like `textImage`'s (`.caption`, collapses like it).
+- `{ kind: 'textImage', source, caption, aspectRatio?, onPress? }` — a long caption collapses
+  exactly like long `text` (same thresholds, preview and link style), with a "Show more" link
+  `<testID>.caption.more`; the caption itself stays `.caption`. `imageGroup` and `video` take the
+  same optional `collapsedLength?`, `collapsedLines?`, `defaultExpanded?`, `onExpand?`, `links?`,
+  `onPressLink?`, `onLongPressLink?` fields (`CollapsibleTextOptions`), applied to their caption. The link only expands: it sits outside the
+  media's tap target and is its own pressable, so it never fires `onPress`/`onPlay`/`onPressItem`
+  or the bubble's `onPress`/`onLongPress`.
 - `{ kind: 'sticker', source, size?, caption? }` — no bubble fill; art, an optional caption
   line, then timestamp.
 - `{ kind: 'gif', source, aspectRatio?, onPress? }` — renders a `GIF` badge.
-- `{ kind: 'video', thumbnail, duration, aspectRatio?, onPlay? }`
+- `{ kind: 'video', thumbnail, duration, aspectRatio?, caption?, onPlay? }` — `caption` sits under
+  the video like `textImage`'s (`.caption`, collapses like it).
 - `{ kind: 'voice', duration, waveform?: number[], progress?: number, playing?, onTogglePlay? }`
 - `{ kind: 'document', fileName, fileSize, fileType, status?: AttachmentStatus, onPress? }`
 - `{ kind: 'location', label, address?, mapImage?: ImageSourcePropType, status?: AttachmentStatus, onPress? }`
@@ -239,7 +266,12 @@ state to set — that's just the default look with `status` omitted.
 block inside the bubble. `QuotedContent` is a **separate**, narrower union (thumbnails/snippets,
 not full content — e.g. `{ kind: 'image', thumbnail }` not `source`): `text`, `image`, `video`,
 `sticker`, `gif`, `imageGroup`, `voice`, `document` (`{ fileName }`), `location` (`{ label }`),
-`contact` (`{ name }`), `link` (`{ title?, url }`).
+`contact` (`{ name }`), `link` (`{ title?, url }`). `imageGroup` is
+`{ thumbnails, count?, videoCount? }`: the label reads "N photos" with no videos, "N videos" when
+all `count` are videos, otherwise "N items"; the mini grid shows the first four thumbnails.
+The quote's sender/snippet column is never narrower than `QUOTE_TEXT_MIN_WIDTH` (120pt), so a
+short reply ("hello") to a video or photo widens the bubble enough to show the name and a label
+like "Video · 0:05" next to the 40pt thumbnail. Long replies still wrap at the usual ~75% cap.
 
 Reactions (e.g. `ReactionPill` rows) are **not** part of `MessageBubble` — render them separately,
 positioned under the bubble, keyed off your own message data.
@@ -320,7 +352,7 @@ and `testIDSegment(text)` to turn a route name or label into one kebab-case segm
 | `DataTable` | `testID` | `.row.<i>` |
 | `StatGrid` / `SimpleBarChart` / `Callout` | `testID` | `.tile.<i>` / `.bar.<i>` / `.title` |
 | `DocumentCard` | `testID` | `.preview` (tappable title area), `.title`, `.summary`, `.meta`, `.status` (badge), `.progress`, `.open`, `.send`, `.download`, `.copy`, `.retry` |
-| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.markdown`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.voice`, `.voice.play`, `.document`, `.aiDocument`, `.contact`, `.sticker`, `.caption`, `.retry` |
+| `MessageBubble` | the bubble itself | `.text`, `.text.more`, `.markdown`, `.sender`, `.quote`, `.meta`, `.timestamp`, `.status`, `.media`, `.tile.<i>` (imageGroup), `.tile.<i>.video` (imageGroup video tile), `.voice`, `.voice.play`, `.document`, `.aiDocument`, `.contact`, `.sticker`, `.caption` (textImage, imageGroup, video), `.caption.more` (its "Show more" link, long captions only), `.text.link.<i>` / `.caption.link.<i>` (spans from `links`), `.retry` |
 | `AttachmentSheet` | the sheet | `.backdrop`, `.option.<photos\|camera\|file\|audio>` |
 | `ButtonPrimary` / `ButtonGhost` | `testID` | `.icon` (only when `icon` is set) |
 | `EmptyState` | `testID` | `.title`, `.action` |
@@ -346,6 +378,13 @@ XCUITest-based tools may not see IDs inside it (`.voice.play`, `.tile.<i>`). Che
 - Reaching for `MediaBubble`/`VoiceNote`/`ReplyPreview` inside a message thread — use
   `MessageBubble`'s `content.kind` / `replyTo` instead; those three are for standalone use outside
   a thread (e.g. `ReplyPreview` above an unsent composer).
+- Wrapping a text bubble in a shrink-wrapped parent. A `text` (or plain `markdown`) bubble caps
+  itself at 75% of its row with flexbox, which needs the bubble's parent to have a definite width
+  (`alignSelf: 'stretch'` in a column, `flex: 1` in a row). A plain `<View>` between an
+  `alignItems: 'flex-end'` column and the bubble breaks that, and wrapping text then runs the
+  parent's full width. The bubble now also stops at `TEXT_BUBBLE_MAX_WIDTH_FRACTION` (0.75) of the
+  window as a backstop, but give the parent a definite width so the cap is 75% of the row as
+  designed.
 - Hardcoding hex colors or raw `px` spacing instead of theme tokens — breaks the light/dark swap.
 - Passing both `icon` and `image` on a `HeaderAction` — they're mutually exclusive (vector vs
   raster); only one renders.

@@ -15,6 +15,7 @@ import { MessageMeta, MessageMetaProps } from './MessageMeta';
 import { MarkdownMessage } from '../../MarkdownMessage';
 import { DocumentCard } from '../../DocumentCard';
 import { TextContent } from './TextContent';
+import { Caption } from './Caption';
 import { VoiceContent } from './VoiceContent';
 
 export interface MessageContentProps {
@@ -34,7 +35,22 @@ export interface MessageContentProps {
   testID?: string;
 }
 
+/** Shape for single media with no `aspectRatio` (width ÷ height). */
 const DEFAULT_ASPECT = 4 / 3;
+/** Tallest shape a single photo, GIF or video thumbnail takes (width ÷
+ * height). Taller media is cropped top and bottom, centred. */
+export const MEDIA_MIN_ASPECT = 4 / 5;
+/** Widest shape a single photo, GIF or video thumbnail takes (width ÷
+ * height). Wider media is cropped at the sides, centred. */
+export const MEDIA_MAX_ASPECT = 16 / 9;
+
+/** The box shape for single media: the given ratio held between
+ * `MEDIA_MIN_ASPECT` and `MEDIA_MAX_ASPECT`, or `DEFAULT_ASPECT` when it's
+ * missing or not a usable number. */
+export function clampMediaAspect(aspectRatio?: number): number {
+  if (aspectRatio === undefined || !Number.isFinite(aspectRatio) || aspectRatio <= 0) return DEFAULT_ASPECT;
+  return Math.min(MEDIA_MAX_ASPECT, Math.max(MEDIA_MIN_ASPECT, aspectRatio));
+}
 
 /** Renders a message body by content kind and positions the meta row, header
  * and quote for that kind. Flow content (text, voice) stacks everything in one
@@ -64,7 +80,7 @@ export function MessageContent({ direction, content, meta, header, quote, sender
             accessibilityLabel={senderName ? `Sticker from ${senderName}` : 'Sticker'}
           />
           {/* {!!content.caption && (
-            <Text style={[typography.bodyMd, { color: skin.text }]}>{content.caption}</Text>
+            <Caption direction={direction} text={content.caption} testID={id('caption')} />
           )} */}
           {/* <View style={{ backgroundColor: colors.primary }}> */}
           <MessageMeta {...metaProps} />
@@ -155,8 +171,16 @@ export function MessageContent({ direction, content, meta, header, quote, sender
     case 'imageGroup':
       return (
         <MediaFrame header={header} quote={quote}>
-          <ImageGrid sources={content.sources} onPressItem={content.onPressItem} testID={testID} />
-          <CaptionStrip meta={metaProps} />
+          <ImageGrid
+            tiles={content.tiles ?? (content.sources ?? []).map((source) => ({ source }))}
+            onPressItem={content.onPressItem}
+            testID={testID}
+          />
+          <CaptionStrip meta={metaProps}>
+            {!!content.caption && (
+              <Caption direction={direction} text={content.caption} options={content} testID={id('caption')} />
+            )}
+          </CaptionStrip>
         </MediaFrame>
       );
 
@@ -167,7 +191,7 @@ export function MessageContent({ direction, content, meta, header, quote, sender
             <MediaImage source={content.source} aspectRatio={content.aspectRatio} />
           </Tappable>
           <CaptionStrip meta={metaProps}>
-            <Text testID={id('caption')} style={[typography.bodyMd, { color: skin.text }]}>{content.caption}</Text>
+            <Caption direction={direction} text={content.caption} options={content} testID={id('caption')} />
           </CaptionStrip>
         </MediaFrame>
       );
@@ -195,7 +219,11 @@ export function MessageContent({ direction, content, meta, header, quote, sender
               <MediaBadge label={content.duration} />
             </View>
           </Tappable>
-          <CaptionStrip meta={metaProps} />
+          <CaptionStrip meta={metaProps}>
+            {!!content.caption && (
+              <Caption direction={direction} text={content.caption} options={content} testID={id('caption')} />
+            )}
+          </CaptionStrip>
         </MediaFrame>
       );
 
@@ -267,6 +295,9 @@ export function MessageContent({ direction, content, meta, header, quote, sender
   }
 }
 
+/** Single media (photo, GIF, video thumbnail), full width, in a box clamped
+ * to 4:5–16:9 (`clampMediaAspect`); `cover` crops whatever falls outside,
+ * centred. The full image is the app's viewer's job. */
 function MediaImage({
   source,
   aspectRatio,
@@ -277,7 +308,7 @@ function MediaImage({
   return (
     <Image
       source={source}
-      style={{ width: '100%', aspectRatio: aspectRatio ?? DEFAULT_ASPECT }}
+      style={{ width: '100%', aspectRatio: clampMediaAspect(aspectRatio) }}
       resizeMode="cover"
     />
   );

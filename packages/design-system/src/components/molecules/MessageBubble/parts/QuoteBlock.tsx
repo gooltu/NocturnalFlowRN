@@ -26,6 +26,14 @@ export interface QuoteBlockProps {
 
 const THUMB_SIZE = 40;
 const GLYPH_SIZE = 13;
+/** Narrowest the quote's sender/snippet column gets. The column is `flex: 1`
+ * (flex-basis 0), so on its own it adds nothing to the quote's natural width:
+ * in a shrink-wrapped text bubble with a short reply ("hello") it would get
+ * ~0pt next to the 40pt artefact. This floor makes the quote, and so the
+ * bubble, wide enough for a short name and a label like "Video · 0:05". It
+ * lives inside the quote, not in the bubble's width-limiter row, so the 75%
+ * cap still applies to long replies. */
+export const QUOTE_TEXT_MIN_WIDTH = 120;
 
 const absoluteFill = {
   position: 'absolute' as const,
@@ -120,11 +128,12 @@ export function describeQuotedContent(content: QuotedContent): {
       return { label: 'Sticker', Glyph: StickerGlyph };
     case 'gif':
       return { label: 'GIF', Glyph: Film };
-    case 'imageGroup':
-      return {
-        label: `${content.count ?? content.thumbnails.length} photos`,
-        Glyph: Images,
-      };
+    case 'imageGroup': {
+      const count = content.count ?? content.thumbnails.length;
+      const videos = content.videoCount ?? 0;
+      const noun = videos <= 0 ? 'photos' : videos >= count ? 'videos' : 'items';
+      return { label: `${count} ${noun}`, Glyph: Images };
+    }
     case 'voice':
       return { label: `Voice message · ${content.duration}`, Glyph: Mic };
     case 'document':
@@ -234,6 +243,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   text: {
     flex: 1,
+    minWidth: QUOTE_TEXT_MIN_WIDTH,
     gap: 2,
   },
   snippetRow: {

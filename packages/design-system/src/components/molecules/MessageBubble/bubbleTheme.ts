@@ -19,6 +19,16 @@ export const BUBBLE_MAX_WIDTH: DimensionValue = '75%';
  * whatever wraps the bubble. */
 export const MEDIA_BUBBLE_WIDTH_FRACTION = 0.75;
 
+/** Backstop for the text-bubble cap: a text bubble is never wider than this
+ * share of the window. The cap itself is `MessageBubble`'s flex
+ * width-limiter row (75% of the row), which only works when the row gets a
+ * definite width from its parent. Inside a shrink-wrapped parent (a plain
+ * `<View>` between an `alignItems: 'flex-end'` column and the bubble, say)
+ * the row's 25% filler resolves to nothing and wrapping text runs the
+ * parent's full width; this pixel cap, from the window like media's, keeps
+ * it in bounds whatever wraps the bubble. */
+export const TEXT_BUBBLE_MAX_WIDTH_FRACTION = 0.75;
+
 /** A Markdown bubble holding a code block, table, maths or chart takes this
  * share of the window (definite, like media, so those can scroll sideways
  * inside it). Wider than media: code and tables need the room. */
